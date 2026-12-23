@@ -1,8 +1,8 @@
-// Text Scanner — run via Chrome MCP evaluate_script
+// Text Scanner: run via Claude in Chrome javascript_tool
 // Scans visible text on the page for common QA issues:
 // placeholder text, encoding problems, empty elements, inconsistencies.
 //
-// Usage: Run the function body via evaluate_script. Returns issues found.
+// Usage: Run the function body via javascript_tool. Returns issues found.
 
 // eslint-disable-next-line no-unused-vars
 const textScan = () => {

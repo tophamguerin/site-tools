@@ -1,4 +1,4 @@
-// Console Monitor — run via Chrome MCP evaluate_script
+// Console Monitor: run via Chrome MCP evaluate_script
 // Injects a listener that captures console errors and warnings into a global array.
 // Call once after navigating to a page. Retrieve results later with the getter below.
 //

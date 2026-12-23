@@ -10,7 +10,7 @@ clicks are real input events. Use **chrome-devtools** (`mcp__chrome-devtools__*`
 what exists only there: `lighthouse_audit`, performance traces, heap snapshots, device and
 network `emulate`, and full-page screenshots.
 
-Tool names below are devtools-era. Claude in Chrome equivalents:
+Names below are Claude in Chrome. If you meet an older devtools name, translate it:
 
 | devtools | Claude in Chrome |
 |---|---|
@@ -23,7 +23,7 @@ Tool names below are devtools-era. Claude in Chrome equivalents:
 | `list_console_messages` | `read_console_messages` with `pattern` and `onlyErrors` |
 | `list_network_requests` | `read_network_requests` with `urlPattern` |
 | `resize_page` | `resize_window` |
-| (none) | `browser_batch`: several steps in one round trip · `gif_creator`: recorded evidence |
+| (none) | `browser_batch`: several steps in one round trip. `gif_creator`: recorded evidence |
 
 Never trigger a native `alert`/`confirm`/`prompt` in Claude in Chrome: it blocks the extension.
 Keep all browser work in the main context, never in a sub-agent.
@@ -32,7 +32,7 @@ Keep all browser work in the main context, never in a sub-agent.
 
 These apply to every Chrome MCP interaction. Non-negotiable.
 
-### Never click destructive actions
+### Never click destructive actions without Ben's yes in chat
 - **NEVER** click: Delete, Remove, Archive, Deactivate, Disable, Unsubscribe, Cancel Account
 - **NEVER** click: Submit, Send, Publish, Post, Confirm (on real forms with real data)
 - **DO** click: Edit, Add, New, Create -- to see forms, then Cancel/Escape/X to close
@@ -52,12 +52,12 @@ Client sites often have authentication. Detect and handle gracefully.
 ### Signs of an auth wall
 - Login form visible (password field, "Sign in" button)
 - URL redirected to `/login`, `/auth`, `/sso`, or a third-party auth domain
-- 401/403 HTTP status (check via `list_network_requests`)
+- 401/403 HTTP status (check via `read_network_requests`)
 - "Access denied" or "Please log in" text on page
 
 ### Protocol when detected
 1. **Stop all automated actions**
-2. Tell the user: "This page requires authentication. Please log in manually in the Chrome MCP browser, then tell me to continue."
+2. Tell the user: "This page requires authentication. Please sign in in your Chrome, then tell me to continue."
 3. Wait for user confirmation
 4. Re-navigate to the target page and verify authentication succeeded
 5. Resume the skill workflow
@@ -89,26 +89,21 @@ Standard viewports for responsive checks:
 | Name | Width | Height | When to use |
 |------|-------|--------|-------------|
 | Desktop | 1440 | 900 | Default. Always capture at this size first. |
-| Tablet | 768 | 1024 | Responsive check. Use `resize_page`. |
-| Mobile | 375 | 812 | Responsive check. Use `resize_page`. |
+| Tablet | 768 | 1024 | Responsive check. Use `resize_window`. |
+| Mobile | 375 | 812 | Responsive check. Use `resize_window`. |
 
 **Always reset to desktop (1440x900) before moving to the next page.**
 
-For full device emulation (touch events, user agent):
-```
-emulate: { viewport: "768x1024x2,mobile,touch" }   # Tablet
-emulate: { viewport: "375x812x3,mobile,touch" }     # Mobile
-emulate: { viewport: "1440x900x1" }                  # Reset
-```
-
-Use `resize_page` for quick layout checks. Use `emulate` when the site serves different content based on device detection.
+`resize_window` changes the window, not the device: no touch events or phone user agent. Read `innerWidth`
+afterwards to confirm the size you got. If the site serves different content by device, say it wasn't covered;
+only chrome-devtools `emulate` can test that.
 
 ## SPA Handling
 
 Single-page applications behave differently from traditional sites.
 
 ### Detection
-- Few or no full page navigations in `list_network_requests`
+- Few or no full page navigations in `read_network_requests`
 - URL changes via hash (`/#/route`) or pushState without page reload
 - Same HTML shell for different "pages"
 

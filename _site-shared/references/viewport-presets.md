@@ -2,37 +2,22 @@
 
 ## Standard Presets
 
-| Name | Width | Height | DPR | Flags | Use Case |
-|------|-------|--------|-----|-------|----------|
-| Desktop HD | 1920 | 1080 | 1 | — | Large monitors |
-| Desktop | 1440 | 900 | 1 | — | **Default primary capture** |
-| Laptop | 1280 | 800 | 1 | — | Small laptops |
-| Tablet Landscape | 1024 | 768 | 2 | mobile,touch | iPad landscape |
-| Tablet Portrait | 768 | 1024 | 2 | mobile,touch | **Default tablet capture** |
-| Mobile Large | 428 | 926 | 3 | mobile,touch | iPhone 14 Pro Max |
-| Mobile | 375 | 812 | 3 | mobile,touch | **Default mobile capture** |
-| Mobile Small | 320 | 568 | 2 | mobile,touch | iPhone SE |
+| Name | Width | Height | Use |
+|------|-------|--------|-----|
+| Desktop HD | 1920 | 1080 | Large monitors |
+| Desktop | 1440 | 900 | **Default** |
+| Laptop | 1280 | 800 | Small laptops |
+| Tablet landscape | 1024 | 768 | iPad on its side |
+| Tablet portrait | 768 | 1024 | **Default tablet** |
+| Mobile large | 428 | 926 | Large phones |
+| Mobile | 375 | 812 | **Default mobile** |
+| Mobile small | 320 | 568 | Oldest small phones |
 
-## Chrome MCP Commands
+Set each with `resize_window` (`width`, `height`, `tabId`), then read `innerWidth` with `javascript_tool`.
+If Chrome refuses a narrow window, report the width you really tested.
 
-### Resize only (no device emulation)
-```
-resize_page: { width: 1440, height: 900 }
-resize_page: { width: 768, height: 1024 }
-resize_page: { width: 375, height: 812 }
-```
-
-### Full device emulation (includes touch, user agent)
-```
-emulate: { viewport: "768x1024x2,mobile,touch" }      # Tablet
-emulate: { viewport: "375x812x3,mobile,touch" }        # Mobile
-emulate: { viewport: "1440x900x1" }                    # Reset to desktop
-```
-
-## When to Use Full Emulation vs Resize
-
-- **Resize only** (default): Good enough for most responsive captures. Shows layout reflow.
-- **Full emulation**: Use when the site serves different content based on user agent (e.g., mobile-specific pages, app download banners, touch-specific UI).
+`resize_window` shows how the layout reflows. It does not send touch events or a phone user agent, so it can't
+test content that depends on device detection. Say so in the report if the site does that.
 
 ## Common Breakpoints by Framework
 

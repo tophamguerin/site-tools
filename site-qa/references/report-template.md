@@ -102,10 +102,10 @@ Issues that appear on multiple pages:
 
 ## Test Environment
 
-- **Browser:** Chrome (via Chrome MCP DevTools Protocol)
+- **Browser:** Chrome (Claude in Chrome)
 - **Viewports tested:** Desktop (1440x900), Tablet (768x1024), Mobile (375x812)
 - **Date/time:** [timestamp]
-- **Network:** [any throttling applied?]
+- **Forms not submitted:** [list, and why]
 ```
 
 ## Numbering Convention

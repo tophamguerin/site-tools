@@ -1,10 +1,10 @@
 ---
 name: site-geo
 description: >
-  [What] Crawl a website in Ben's Chrome (Claude in Chrome) and score every page for AI search visibility (meta, schema, content, crawlers, raw-HTML parity).
-  [When] User says "GEO audit", "check SEO", "AI search readiness", "site geo", or "is this site optimized for AI search".
-  [Triggers] /site-geo URL (one URL = single-page deep pass). Not for QA, perf or technical SEO (review-seo).
-allowed-tools: Read, Write, Edit, Bash, Glob, Grep, ToolSearch, AskUserQuestion, WebFetch, mcp__claude-in-chrome
+  "GEO audit", "AI search readiness", "will AI find this site", /site-geo <url>. Scores a live
+  website for AI search: crawler access, llms.txt, schema, headings, content. /triple-audience
+  calls it to score. Not for bugs (/site-qa) or technical SEO (/review seo).
+allowed-tools: Read, Write, Edit, Bash, Glob, Grep, ToolSearch, AskUserQuestion, WebFetch, mcp__claude-in-chrome__tabs_context_mcp, mcp__claude-in-chrome__tabs_create_mcp, mcp__claude-in-chrome__tabs_close_mcp, mcp__claude-in-chrome__list_connected_browsers, mcp__claude-in-chrome__select_browser, mcp__claude-in-chrome__navigate, mcp__claude-in-chrome__computer, mcp__claude-in-chrome__find, mcp__claude-in-chrome__read_page, mcp__claude-in-chrome__get_page_text, mcp__claude-in-chrome__javascript_tool, mcp__claude-in-chrome__read_console_messages, mcp__claude-in-chrome__read_network_requests, mcp__claude-in-chrome__browser_batch
 argument-hint: "<url> [output-dir]"
 effort: high
 ---
@@ -51,7 +51,7 @@ For safety rules, see `~/.claude/skills/_site-shared/references/chrome-mcp-patte
 
 For each discovered page, run these checks. Each snippet below is an arrow function: send it to `javascript_tool` wrapped as `(<snippet>)()`.
 
-**Single-page deep pass:** when Ben gives one URL (or asks to go deep on a page), skip discovery, run every check below plus check 7 on that page, read the full page text (`get_page_text`) for citability, and write per-finding rewrite suggestions. For content restructuring, hand off to `/triple-audience`; for technical SEO (Lighthouse SEO, canonicals, indexing), `/review-seo`.
+**Single-page deep pass:** when Ben gives one page URL (or asks to go deep on a page), or `/triple-audience` calls this to score a page, skip discovery, run every check below plus check 7 on that page, read the full page text (`get_page_text`) for citability, and write per-finding rewrite suggestions. For content restructuring, hand off to `/triple-audience` (if it called you, return the findings instead); for technical SEO (Lighthouse SEO, canonicals, indexing), `/review seo`.
 
 ### 1. Meta Tags + Open Graph
 
@@ -79,7 +79,7 @@ Via `javascript_tool`:
 
 **Score:** Each present = +1. Target: 8+ out of 12 fields.
 
-### 2. Structured Data — Entity Spine
+### 2. Structured Data: Entity Spine
 
 > **Why this is the heaviest single dimension:** AI-search engines (ChatGPT,
 > Perplexity, Google AI Overviews, Gemini, Bing Copilot) consolidate **entities**,
@@ -87,10 +87,10 @@ Via `javascript_tool`:
 > **one** canonical entity that the engine can merge into its knowledge graph and
 > assert facts about. "Has some JSON-LD" is necessary but nowhere near sufficient.
 > Reference implementation: a canonical `@id` spine in `src/lib/schema.ts`
-> (tg.agency / bjhguerin.com) — single source of truth, referenced by `@id`
+> (tg.agency / bjhguerin.com): single source of truth, referenced by `@id`
 > everywhere, emitted once per page.
 
-Run the detector once per page via `javascript_tool` — paste the body of
+Run the detector once per page via `javascript_tool`: paste the body of
 `~/.claude/skills/site-geo/scripts/schema-entity-spine.js` (the `schemaEntitySpine`
 function). It returns raw signals for everything below; you apply the rubric.
 
@@ -106,12 +106,12 @@ It audits seven things a naïve "count the scripts" check misses:
 | **Coverage entity-linking** | Article/NewsArticle link the named entities by `@id` via `about` / `author` / `mentions`; `Quotation.spokenByCharacter` → speaker `@id` | `coverage.withoutEntityLink` empty |
 | **`CollectionPage`** on list/index pages | list pages declare `mainEntity`/`about` → Org and `hasPart` → items | `collection.detail[]` |
 
-It also returns an **`escaping`** verdict — see check **2b** below.
+It also returns an **`escaping`** verdict. See check **2b** below.
 
-**Own vs third-party — read these two fields right (the detector already separates them, don't double-count):**
-- `duplicates.idlessPersonOrg` = the site's **own** Org/people re-emitted with no `@id` (a person with `worksFor`, or an org that looks like the site's). This is the consolidation-killer — **penalise it**.
-- `externalEntities` = third-party Org/people inline in a coverage graph (the outlet that published an article, the public figure it's *about*). Emitting these `@id`-less is **correct** — you don't control them. **Don't penalise**; surface as `sameAs`-enrichment candidates (a Wikipedia/Wikidata link on the subject strengthens the `about` assertion).
-- `refs.crossPageListItems` = `CollectionPage.hasPart` item `@id`s whose full node lives on the item's own page (distributed-collection pattern) — **legit, not dangling**. Only `refs.danglingSameOrigin` is a real broken ref.
+**Own vs third-party: read these two fields right (the detector already separates them, don't double-count):**
+- `duplicates.idlessPersonOrg` = the site's **own** Org/people re-emitted with no `@id` (a person with `worksFor`, or an org that looks like the site's). This is the consolidation-killer: **penalise it**.
+- `externalEntities` = third-party Org/people inline in a coverage graph (the outlet that published an article, the public figure it's *about*). Emitting these `@id`-less is **correct**: you don't control them. **Don't penalise**; surface as `sameAs`-enrichment candidates (a Wikipedia/Wikidata link on the subject strengthens the `about` assertion).
+- `refs.crossPageListItems` = `CollectionPage.hasPart` item `@id`s whose full node lives on the item's own page (distributed-collection pattern): **legit, not dangling**. Only `refs.danglingSameOrigin` is a real broken ref.
 
 **Score (16 pts).** Conditional items (marked †) score full marks when the page
 type doesn't call for them, so pages stay comparable:
@@ -129,12 +129,12 @@ type doesn't call for them, so pages stay comparable:
 ### 2b. JSON-LD Escaping / Stored-XSS
 
 The detector's `escaping` field flags JSON-LD that was **not** routed through a
-hardened serializer (`jsonLdScript()`-style — escapes `<` `>` `&` to `\uXXXX`).
+hardened serializer (`jsonLdScript()`-style: escapes `<` `>` `&` to `\uXXXX`).
 Bare `JSON.stringify` in `set:html` is a **stored-XSS vector**: any data field
 containing `</script>` breaks out of the element.
 
-- `escaping.risk === 'present'` (malformed block or a literal `</script>`): **flag as a security finding** — active or imminent breakout. **−3** from the schema score.
-- `escaping.risk === 'latent'` (literal `<` / `>` in the JSON-LD — not escaped): note as a finding. **−1**.
+- `escaping.risk === 'present'` (malformed block or a literal `</script>`): **flag as a security finding**, an active or imminent breakout. **−3** from the schema score.
+- `escaping.risk === 'latent'` (unescaped literal `<` / `>` in the JSON-LD): note as a finding. **−1**.
 - `escaping.risk === 'none'`: clean.
 
 **Optional source-side confirmation (strongest signal).** If you have read access
@@ -207,7 +207,7 @@ Quick check for content patterns that AI systems prefer to cite:
 - **Statistics** (numbers with context)
 - **Author/date** attribution visible
 
-**Score:** 2pts per signal found, max 8.
+**Score:** 2pts per signal found, max 8 (four of the five is full marks).
 
 ### 7. Raw-HTML Parity (no browser)
 
@@ -239,7 +239,7 @@ Use `WebFetch` on `{domain}/robots.txt`. Check:
 Use `WebFetch` on `{domain}/llms.txt` (and `/llms-full.txt` if present). Check:
 - Does it exist? (Emerging standard for AI discoverability)
 - Is it well-formed? (H1 site name, a `>` summary blockquote, `##`-grouped link lists)
-- **Coverage** — does it enumerate the site's real sections, or just a stub? Cross-check
+- **Coverage**: does it enumerate the site's real sections, or just a stub? Cross-check
   against the pages you discovered. A good `llms.txt` is generated from site data and
   lists every major section (key pages, proof-points, the press/news index), not a
   hand-written placeholder that drifts. Flag missing sections.
@@ -258,7 +258,7 @@ Use `WebFetch` on the sitemap URL from robots.txt (or `{domain}/sitemap.xml`). C
 | Category | Max Points |
 |----------|-----------|
 | Meta tags + OG | 12 |
-| Structured data — entity spine | 16 |
+| Structured data: entity spine | 16 |
 | Heading + content | 8 |
 | Internal links | 4 |
 | Image optimization | 4 |
@@ -268,12 +268,12 @@ Normalize to 0-100 scale: `(raw / 52) * 100`. The entity-spine `escaping`
 penalty (−1 / −3) is applied to the schema sub-score before summing (floor 0).
 
 ### Site-Wide Score
-Average of all page scores, adjusted by:
-- robots.txt allows AI crawlers: **+5** — and **this is a gate, not a bonus**: if
+Average of all page scores, plus these bonuses, **capped at 100**:
+- robots.txt allows AI crawlers: **+5**. **This is also a gate**: if
   robots.txt is `Disallow: /` (or blocks the major AI crawlers), all the structured
-  data is *crawler-invisible*. Lead the report with this; cap the headline score and
-  state it plainly (the schema work scores its real potential, but the live GEO value
-  is ≈0 until crawling is allowed). Flipping robots is a human decision — flag, don't assume.
+  data is *crawler-invisible*. Lead the report with this. Give the headline as
+  "0/100 live, X/100 once crawlers are allowed", because the live value is about zero until
+  then. Changing robots.txt is a human decision: flag it, don't assume.
 - llms.txt present and covers all sections: +5
 - Sitemap present and current: +5
 - Canonical `@id` entity spine consolidated site-wide (Org + people resolve to one
@@ -292,11 +292,11 @@ Write to `{output-dir}/GEO-REPORT.md`:
 > **URL:** [base URL]
 > **Date:** [YYYY-MM-DD]
 > **Pages audited:** [N]
-> **Site GEO Score:** [X/100]
+> **Site GEO Score:** [X/100, or "0/100 live, X/100 once crawlers are allowed"]
 
-## ⚠️ Crawler Gate
+## Crawler Gate
 [If robots.txt blocks AI crawlers: state HERE, first, that the live GEO value is ≈0
-until it is flipped — every structured-data finding below is potential, not realised.
+until it is flipped: every structured-data finding below is potential, not realised.
 Note it is a human decision.]
 
 ## Site-Wide
@@ -313,8 +313,8 @@ Note it is a human decision.]
 
 | Entity | Canonical `@id` | `sameAs` (KG) | Notes |
 |--------|-----------------|---------------|-------|
-| Organization | [`…#organization` / MISSING] | Wikipedia ✓/✗ · Wikidata ✓/✗ · N socials | [offices w/ hasMap?] |
-| [Person] | [`…/#slug` / MISSING] | [LinkedIn ✓/✗ · other] | [worksFor → Org?] |
+| Organization | [`…#organization` / MISSING] | Wikipedia ✓/✗, Wikidata ✓/✗, N socials | [offices w/ hasMap?] |
+| [Person] | [`…/#slug` / MISSING] | [LinkedIn ✓/✗, other] | [worksFor → Org?] |
 
 [Flag every Person with no authoritative `sameAs` (weak entity) and every `@id`-less
 duplicate node. These are the concrete gaps to fill.]
@@ -326,7 +326,7 @@ duplicate node. These are the concrete gaps to fill.]
 | [url] | X/100 | X/12 | X/16 | X/8 | X/4 | X/4 | X/8 |
 
 ## Detailed Findings
-[Per-page breakdown with specific issues — for schema, cite the exact detector field:
+[Per-page breakdown with specific issues: for schema, cite the exact detector field:
 dangling refs, `@id`-less duplicates, people missing `sameAs`, coverage not entity-linked,
 escaping risk.]
 
@@ -337,7 +337,7 @@ escaping risk.]
 ## Deep Dive
 For full analysis on any page: `/site-geo <url>` (single-page deep pass)
 For content restructuring and citability: `/triple-audience`
-For technical SEO: `/review-seo`
+For technical SEO: `/review seo`
 ```
 
 ---
@@ -355,11 +355,11 @@ Behind a login or Cloudflare Access, `curl` gets the wall; say so rather than sc
 
 ### GEO-specific
 - [GEO quick checklist](references/geo-quick-checklist.md)
-- [Schema entity-spine detector](scripts/schema-entity-spine.js) — the `schemaEntitySpine` `javascript_tool` body for check #2
+- [Schema entity-spine detector](scripts/schema-entity-spine.js): the `schemaEntitySpine` `javascript_tool` body for check #2
 
 ### Shared (site-tools suite)
 - [Discovery protocol](~/.claude/skills/_site-shared/references/discovery-protocol.md)
 - [Chrome MCP patterns](~/.claude/skills/_site-shared/references/chrome-mcp-patterns.md)
-- [Setup guide](~/.claude/skills/_site-shared/references/setup-guide.md) — Claude in Chrome setup
+- [Setup guide](~/.claude/skills/_site-shared/references/setup-guide.md): Claude in Chrome setup
 - [Nav discovery script](~/.claude/skills/_site-shared/scripts/nav-discovery.js)
 - [Link check script](~/.claude/skills/_site-shared/scripts/link-check.js)

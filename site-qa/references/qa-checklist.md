@@ -1,6 +1,6 @@
 # QA Checklist -- Detailed Reference
 
-Extended detail for each check category. The SKILL.md has the workflow; this has the nuance.
+Extended detail for each check category. SKILL.md has the workflow; this has the nuance and the severities.
 
 ## Links: What to Actually Check
 
@@ -42,32 +42,27 @@ The text-scan script catches placeholder patterns and encoding issues. You need 
 ### Step 1: Discover
 Run form-tester.js to get the form inventory.
 
-### Step 2: Empty submit test
-For each form with a submit button:
-1. Don't fill in anything
-2. Click submit
-3. Does validation fire?
-4. Are all required fields highlighted?
-5. Are error messages specific ("Email is required") not generic ("Please fill in all fields")?
-6. Screenshot the error state
+### Step 2: Check without submitting (every form)
+1. Read the required fields and format rules from the script.
+2. Type an invalid value ("not-an-email" for email, "abc" for phone or number, "not-a-url" for a URL).
+3. Press Tab. Does an error show? Is it specific ("Enter a valid email"), not generic?
+4. Run `form.checkValidity()` with `javascript_tool`. It reports the browser's own rules and sends nothing.
+5. Clear the field.
 
-### Step 3: Invalid data test
-For email fields: type "not-an-email"
-For phone fields: type "abc"
-For number fields: type "abc"
-For URL fields: type "not-a-url"
-Submit and check validation.
+### Step 3: Submit empty or invalid (only where allowed)
+Allowed on localhost, on a staging form that can't reach anyone, or with Ben's yes. Never otherwise.
+1. Submit with nothing filled in, then with the invalid values.
+2. Does validation stop it? Are all the required fields marked?
+3. Screenshot the error state.
 
-### Step 4: Keyboard navigation
-Tab through all fields. Is the order logical (top-to-bottom, left-to-right)?
-Can you reach the submit button via Tab?
-Does Enter submit the form from the last field?
+### Step 4: Keyboard
+Tab through all the fields. Is the order logical, and can you reach the submit button?
+Don't press Enter in the last field of a real form: it submits.
 
-### Step 5: Cancel/close
-Close the form without submitting. Is there a cancel button or X?
-Does the form state reset if you reopen it?
+### Step 5: Close
+Close the form. Is there a cancel button or X? Does it reset when reopened?
 
-**Remember: NEVER submit with valid-looking data. You don't know where it goes.**
+**Never submit valid-looking data. You don't know where it goes.**
 
 ## Responsive: What Breaks at Each Viewport
 
@@ -114,3 +109,16 @@ Common breakages:
 - Does clicking outside close the dropdown?
 - Can you search/filter options? (For long lists)
 - Does the dropdown overflow the viewport? (Especially near bottom of page)
+
+## Severity for Each Finding
+
+| Check | Critical | Major | Minor | Note |
+|-------|----------|-------|-------|------|
+| Console | Unhandled exception on load | Other error on load or on interaction | Warnings | |
+| Links | | Broken internal link; `href="#"` or `javascript:` on a control | Broken anchor; new-tab link without `rel="noopener"` | |
+| Copy | | Placeholder text; garbled characters; empty button, link or heading | Typos; inconsistent capitals | |
+| Images | | Broken image | No alt text on a meaningful image; file over 500KB (speed goes to `/review performance <url>`) | Decorative image without `alt=""` |
+| Interactive | | Control does nothing (after a coordinate click too); empty dropdown; tab doesn't switch | Jerky accordion; no hover or focus state | |
+| Forms | Submits with required fields empty | No feedback on invalid input | Vague error; odd tab order | |
+| Layouts | Unreadable at a size | Sideways scroll | Touch targets under 44px | Small spacing faults |
+| Accessibility | | Focus can't be seen; very low contrast | No h1; skipped heading level; "click here" links | |

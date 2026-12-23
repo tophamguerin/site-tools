@@ -1,17 +1,7 @@
 # Site Tools Setup Guide
 
-Gets you running `/site-qa`, `/site-archive`, `/site-docs`, `/site-chaos`, `/site-geo` and
-`/site-performance`.
-
-## What each skill needs
-
-| Skill | Browser |
-|-------|---------|
-| site-qa, site-archive, site-docs, site-chaos, site-geo | **Claude in Chrome** extension only |
-| site-performance | chrome-devtools MCP (Lighthouse, traces, CPU/network emulation) |
-| site-archive full-page captures | chrome-devtools MCP, optional (see site-archive) |
-
-Most people only need Step 1.
+Gets you running `/site-qa` (including `--chaos`) and `/site-geo`. Both need only the **Claude in Chrome**
+extension. For speed tests, use `/review performance <url>`.
 
 ## Step 1: Claude in Chrome (required)
 
@@ -24,35 +14,15 @@ Most people only need Step 1.
 
 **Check it works:** ask Claude "open example.com in Chrome and tell me the page title".
 
-## Step 2: chrome-devtools MCP (performance only)
-
-Needed for `/site-performance` (Lighthouse, performance traces, CPU and network throttling,
-device emulation) and optional full-page screenshots in `/site-archive`. It launches its own
-automation Chrome profile, so it has none of your logins.
-
-Add to `~/.claude/settings.json` (or `settings.local.json`):
-
-```json
-{
-  "mcpServers": {
-    "chrome-devtools": {
-      "command": "npx",
-      "args": ["chrome-devtools-mcp@latest"]
-    }
-  }
-}
-```
-
-Restart Claude Code after adding it.
-
-## Step 3: Get the skills
+## Step 2: Get the skills
 
 ```bash
 git clone https://github.com/tophamguerin/claude-config.git ~/GitHub/claude-config
+git clone https://github.com/tophamguerin/site-tools.git ~/GitHub/site-tools
 ln -s ~/GitHub/claude-config/skills ~/.claude/skills
 ```
 
-If `~/.claude/skills` already points at claude-config, `git pull` is enough. Start a new session
+If `~/.claude/skills` already points at claude-config, `git pull` in both repos is enough. Start a new session
 and type `/site-qa`: if the skill loads, you're set.
 
 ## Troubleshooting
@@ -67,10 +37,6 @@ and type `/site-qa`: if the skill loads, you're set.
 
 **"Permission denied" for a site**
 - Allow the domain in the extension's site permissions.
-
-**chrome-devtools: "browser is already running" / pages don't load**
-- It collides with a running automation profile. Close other devtools-driven Chrome windows and retry.
-- Its profile has no logins: staging behind Cloudflare Access will show the Access wall.
 
 **Scripts fail with "Refused to evaluate"**
 - Strict Content-Security-Policy or Trusted Types. Fall back to `find` / `read_page`.
