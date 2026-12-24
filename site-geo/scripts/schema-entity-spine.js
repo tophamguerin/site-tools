@@ -1,26 +1,26 @@
-// Schema Entity-Spine Detector — run via Chrome MCP evaluate_script
+// Schema Entity-Spine Detector: run via Claude in Chrome javascript_tool
 //
 // Goes far beyond "is there JSON-LD?". Audits the structured-data graph for the
 // signals that actually drive AI-search entity consolidation (ChatGPT,
 // Perplexity, Google AI Overviews, Gemini, Bing Copilot):
 //
-//   1. Canonical @id spine     — primary entities carry a stable @id; refs resolve.
-//   2. No @id-less duplicates  — the anti-pattern: a fresh, @id-less Person/Org on
+//   1. Canonical @id spine    : primary entities carry a stable @id; refs resolve.
+//   2. No @id-less duplicates : the anti-pattern: a fresh, @id-less Person/Org on
 //                                every page that nothing can consolidate.
-//   3. sameAs KG precondition  — Org needs Wikipedia + Wikidata; people need >=1
+//   3. sameAs KG precondition : Org needs Wikipedia + Wikidata; people need >=1
 //                                authoritative profile (LinkedIn min). Knowledge-Graph
 //                                merge keys primarily off sameAs.
-//   4. Offices                 — Place + PostalAddress + hasMap (local SEO / maps).
-//   5. Coverage entity-linking — Article/NewsArticle reference entities by @id via
+//   4. Offices                : Place + PostalAddress + hasMap (local SEO / maps).
+//   5. Coverage entity-linking: Article/NewsArticle reference entities by @id via
 //                                about / author / mentions; Quotation.spokenByCharacter.
-//   6. CollectionPage          — list/index pages declare mainEntity/about + hasPart.
-//   7. Escaping / XSS          — JSON-LD routed through a hardened serializer (no raw
+//   6. CollectionPage         : list/index pages declare mainEntity/about + hasPart.
+//   7. Escaping / XSS         : JSON-LD routed through a hardened serializer (no raw
 //                                "<"/">"/"&"); malformed blocks = breakout / bad escaping.
 //
 // Returns RAW signals; the skill applies the scoring rubric. Pattern reference:
 // the tg.agency / bjhguerin.com schema entity spine (src/lib/schema.ts).
 //
-// Usage: run the function body via evaluate_script on each rendered page.
+// Usage: run the function body via javascript_tool on each rendered page.
 
 // eslint-disable-next-line no-unused-vars
 const schemaEntitySpine = () => {
@@ -61,8 +61,8 @@ const schemaEntitySpine = () => {
   scriptEls.forEach((el, i) => {
     const raw = el.textContent || '';
     // A hardened serializer escapes <,>,& to \uXXXX. Any literal occurrence means
-    // the page is NOT using one — a latent stored-XSS if a data field ever holds
-    // "</script>". (& is noisier — common in unescaped URLs — so weight it lower.)
+    // the page is NOT using one: a latent stored-XSS if a data field ever holds
+    // "</script>". (& is noisier: common in unescaped URLs, so weight it lower.)
     literalLt += (raw.match(/</g) || []).length;
     literalGt += (raw.match(/>/g) || []).length;
     literalAmp += (raw.match(/&/g) || []).length;
@@ -100,7 +100,7 @@ const schemaEntitySpine = () => {
   // The consolidation-killer anti-pattern is the SITE'S OWN entity re-emitted
   // without an @id (nothing can merge it). A third-party outlet/subject in a
   // coverage graph (e.g. a NewsArticle's publisher, or the person an external
-  // article is *about*) is legitimately inline and @id-less — don't penalise it,
+  // article is *about*) is legitimately inline and @id-less: don't penalise it,
   // just note it as a sameAs-enrichment candidate.
   //   own  = Person with worksFor, OR Org that looks like the site's (location/logo
   //          /url on page origin). external = everything else @id-less.
@@ -130,7 +130,7 @@ const schemaEntitySpine = () => {
 
   // ---- 2. Ref resolution -----------------------------------------------------
   // A CollectionPage/ItemList legitimately references item @ids whose full nodes
-  // live on their OWN pages (Google resolves them by crawling) — that's the
+  // live on their OWN pages (Google resolves them by crawling): that's the
   // distributed-collection pattern, not a broken ref. Collect those item @ids so
   // we don't mis-flag them as dangling.
   const listRefIds = new Set();
@@ -237,7 +237,7 @@ const schemaEntitySpine = () => {
     },
     refs: { total: refs.length, resolvedLocal, crossOrigin, crossPageListItems, danglingSameOrigin },
     duplicates: { idlessPersonOrg },
-    externalEntities, // third-party Person/Org inline in coverage graphs — enrich sameAs (not penalised)
+    externalEntities, // third-party Person/Org inline in coverage graphs: enrich sameAs (not penalised)
     org: { count: orgs.length, detail: orgs },
     people: {
       count: people.length,
@@ -260,9 +260,9 @@ const schemaEntitySpine = () => {
       literalLt, literalGt, literalAmp, scriptBreakout,
       note:
         escapingRisk === 'present'
-          ? 'Malformed/broken JSON-LD or a </script> sequence — serializer is not escaping; active or imminent breakout.'
+          ? 'Malformed/broken JSON-LD or a </script> sequence: serializer is not escaping; active or imminent breakout.'
           : escapingRisk === 'latent'
-            ? 'JSON-LD contains literal < / > — not routed through a hardened serializer. If any data field ever contains "</script>", it breaks out of the element (stored XSS). Route all JSON-LD through a jsonLdScript()-style escaper.'
+            ? 'JSON-LD contains literal < / >: not routed through a hardened serializer. If any data field ever contains "</script>", it breaks out of the element (stored XSS). Route all JSON-LD through a jsonLdScript()-style escaper.'
             : 'All JSON-LD appears escaped (no literal < / >).',
     },
   };

@@ -1,7 +1,7 @@
-// Interactive Elements Discovery Script — run via Chrome MCP evaluate_script
+// Interactive Elements Discovery Script: run via Claude in Chrome javascript_tool
 // Finds all clickable/interactive elements on the current page for systematic exploration.
 //
-// Usage: Copy the function body into evaluate_script's `function` parameter.
+// Usage: wrap the file as shown in _site-shared/references/discovery-protocol.md.
 // Returns: Array of { type, text, uid, state } objects, prioritised by exploration value.
 
 // eslint-disable-next-line no-unused-vars

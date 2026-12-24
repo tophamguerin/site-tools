@@ -4,93 +4,51 @@ A suite of Claude Code skills for auditing any website. No backend access needed
 
 | Skill | Command | What it does |
 |-------|---------|-------------|
-| **Site QA** | `/site-qa <url>` | Click every link, read every line of text, test every form, check responsive layouts, capture console errors. Produces a structured bug report. |
-| **Site Performance** | `/site-performance <url>` | Lighthouse audits, Core Web Vitals (LCP, CLS, INP), network waterfall analysis. Per-page scorecards with pass/fail thresholds. |
-| **Site GEO** | `/site-geo <url>` | AI search visibility audit. Checks meta tags, schema markup, content structure, AI crawler access, and citability signals across every page. |
-| **Site Archive** | `/site-archive <url> [dir]` | Systematic screenshot documentation. Maps navigation, captures every screen and interaction, generates per-section READMEs. |
-| **Site Docs** | `/site-docs <url> [dir]` | User-facing help documentation. Discovers flows, walks through step-by-step, captures annotated screenshots, produces how-to guides. |
-| **Site Clone** | `/site-clone <url> [dir]` | Reverse-engineer any website into a pixel-perfect Next.js clone. Extracts design tokens, downloads assets, maps sections, spawns parallel builders. |
+| **Site QA** | `/site-qa <url>` | Checks every link, line of text, form, layout and console error. Writes a structured bug report. |
+| **Site QA, chaos mode** | `/site-qa <url> --chaos` | Tries to break the site: junk input, double clicks, violent resizing. For localhost and staging; read-only on live sites. |
+| **Site GEO** | `/site-geo <url>` | Scores AI search visibility: meta tags, schema, content, crawler access and raw HTML. |
+| **Site Clone** | `/site-clone <url> [dir]` | Rebuilds a website as a Next.js project: design tokens, assets, sections, parallel builders. |
 
-All six skills share infrastructure (`_site-shared/`) for site discovery, Chrome browser control patterns, and consistent output formats.
+All three skills share infrastructure (`_site-shared/`) for site discovery, Chrome browser control patterns, and consistent output formats.
 
-## Prerequisites
-
-- [Claude Code](https://claude.ai/code) installed and authenticated
-- Chrome browser installed
-- Chrome DevTools MCP server connected (see Setup below)
+For speed tests, use `/review performance <url>` in claude-config.
 
 ## Setup
 
-### 1. Clone this repo
+1. Install [Claude Code](https://claude.ai/code) and the **Claude in Chrome** extension. `site-qa` and `site-geo`
+   need nothing else. `site-clone` still needs the `chrome-devtools` server (`npx chrome-devtools-mcp@latest`).
+2. Clone this repo next to claude-config, which links to the skills it uses:
 
 ```bash
 git clone https://github.com/tophamguerin/site-tools.git ~/GitHub/site-tools
 ```
 
-### 2. Install the Chrome DevTools MCP server
-
-Add to your Claude Code MCP settings (`~/.claude/settings.json` or via Settings > Extensions):
-
-```json
-{
-  "mcpServers": {
-    "chrome-devtools": {
-      "command": "npx",
-      "args": ["@anthropic-ai/chrome-devtools-mcp@latest"]
-    }
-  }
-}
-```
-
-### 3. Symlink the skills
+3. Without claude-config, link them yourself:
 
 ```bash
-# Link each skill into your Claude Code skills directory
-for skill in _site-shared site-archive site-clone site-docs site-qa site-performance site-geo; do
-  ln -sf ~/GitHub/site-tools/$skill ~/.claude/skills/$skill
+mkdir -p ~/.claude/skills
+for skill in _site-shared site-clone site-qa site-geo; do
+  ln -sfn ~/GitHub/site-tools/$skill ~/.claude/skills/$skill
 done
 ```
 
-If `~/.claude/skills/` doesn't exist yet: `mkdir -p ~/.claude/skills`
-
-### 4. Verify
-
-Start a new Claude Code conversation and type `/site-qa`. If the skill loads, you're set.
+4. Start a new session and type `/site-qa`. Troubleshooting is in `_site-shared/references/setup-guide.md`.
 
 ## Usage
 
-Each skill takes a URL and optionally an output directory:
-
 ```bash
-# QA audit -- find bugs, broken links, copy errors
 /site-qa https://example.com
-
-# Performance audit -- Lighthouse + Core Web Vitals
-/site-performance https://example.com
-
-# GEO audit -- AI search visibility
+/site-qa https://staging.example.com --chaos
 /site-geo https://example.com
-
-# Screenshot archive -- document everything
-/site-archive https://example.com docs/screenshots/example
-
-# Help documentation -- generate how-to guides
-/site-docs https://example.com docs/help/example
-
-# Clone a website -- pixel-perfect Next.js rebuild
 /site-clone https://example.com my-clone
 ```
 
-### What each skill produces
-
-| Skill | Output file | Contains |
-|-------|------------|---------|
-| site-qa | `QA-REPORT.md` | Bug report with severity levels (Critical/Major/Minor/Note), screenshots, per-page findings |
-| site-performance | `PERFORMANCE-REPORT.md` | Core Web Vitals scores, Lighthouse results, network analysis, per-page scorecards |
-| site-geo | `GEO-REPORT.md` | Per-page GEO scores, meta/schema/content analysis, site-wide AI visibility score |
-| site-archive | `INDEX.md` + per-section `README.md` | Screenshots at 3 viewports, interaction documentation, site map |
-| site-docs | `HELP-DOCS.md` + per-flow `guides/*.md` | Flow discovery, step-by-step instructions, annotated screenshots, optional HTML export |
-| site-clone | Working Next.js project | Pixel-perfect clone with design tokens, downloaded assets, section components, responsive layouts |
+| Skill | Output |
+|-------|--------|
+| site-qa | `QA-REPORT.md`: findings by page and severity, with screenshots |
+| site-qa `--chaos` | `CHAOS-REPORT.md`: what broke, how to repeat it, and what survived |
+| site-geo | `GEO-REPORT.md`: page scores and a site score |
+| site-clone | A working Next.js project |
 
 ### Authenticated sites
 
@@ -103,54 +61,21 @@ _site-shared/              Shared infrastructure (not a skill itself)
   scripts/                 Browser automation scripts (nav discovery, link checking, etc.)
   references/              Shared docs (safety rules, viewport presets, setup guide)
 
-site-qa/                   QA skill
-  SKILL.md                 Main instructions (241 lines)
-  scripts/                 QA-specific: form tester, text scanner, image auditor
-  references/              Detailed checklist + report template
-
-site-performance/          Performance skill
+site-qa/                   QA skill, default and chaos modes
   SKILL.md                 Main instructions
-  scripts/                 Network resource categorizer
-  references/              CWV metrics guide
+  scripts/                 Forms, text, images, overflow, focus, assets, chaos payloads
+  references/              Checklist, chaos method, two report templates
 
-site-geo/                  GEO/SEO skill
+site-geo/                  AI search skill
   SKILL.md                 Main instructions
-  references/              Quick GEO checklist
-
-site-archive/              Archive skill
-  SKILL.md                 Main instructions
-  references/              Archive-specific: exploration algorithm, README template
-
-site-docs/                 Help documentation skill
-  SKILL.md                 Main instructions
-  scripts/                 Flow discovery, CSS annotation
-  references/              Guide template, HTML export template
+  scripts/                 Schema entity-spine detector
+  references/              Quick checklist
 
 site-clone/                Website cloner skill
   SKILL.md                 Main instructions
   scripts/                 Design tokens, asset discovery, section map, behavior sweep
   references/              Component spec template, project scaffold
 ```
-
-Every skill follows the same lifecycle:
-1. **Prerequisite check** -- is Chrome MCP connected?
-2. **Discover** -- navigate to the site, map all pages
-3. **Audit** -- skill-specific checks on every page
-4. **Report** -- structured output with consistent formatting
-
-## Troubleshooting
-
-**"navigate_page tool is not available"**
-Chrome MCP server isn't connected. Check your MCP settings and restart Claude Code.
-
-**Skills not showing in `/` menu**
-Verify symlinks: `ls -la ~/.claude/skills/site-qa/SKILL.md` should show the file. Restart Claude Code.
-
-**Chrome MCP connects but pages don't load**
-Close any open Chrome DevTools panels (only one client can connect at a time).
-
-**Site requires VPN/auth**
-The skills will pause and ask you to handle authentication manually. They won't bypass auth walls.
 
 ## Contributing
 

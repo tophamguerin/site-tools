@@ -1,9 +1,9 @@
 # Discovery Protocol -- Shared Site Exploration Pattern
 
-All browser-driven site-* skills (site-qa, site-archive, site-chaos, site-docs, site-geo) follow
+All browser-driven site-* skills (site-qa, including `--chaos`, and site-geo) follow
 this pattern before their skill-specific pass. The browser is **Claude in Chrome**
-(`mcp__claude-in-chrome__*`): Ben's real Chrome with his logins and CF Access cookie. Only
-site-performance uses chrome-devtools. Tool map, safety list and auth handling:
+(`mcp__claude-in-chrome__*`): Ben's real Chrome with his logins and CF Access cookie. Speed tests are
+`/review performance <url>`, not part of this suite. Tool map, safety list and auth handling:
 `chrome-mcp-patterns.md`. Frugal call patterns: `~/.claude/skills/verify/references/token-budget.md`.
 
 **All browser work stays in the main context.** Never hand it to a sub-agent: the extension holds
@@ -35,11 +35,10 @@ file, then send it wrapped so re-runs on the same page never collide on `const`:
 (() => { /* paste the file contents */ ; return navDiscovery(); })()
 ```
 
-For a helper you call many times on one page (site-docs' `cssAnnotateApply` / `cssAnnotateRemove`),
-install it once on `window` and call it by name afterwards; re-install after every navigation:
+For a helper you call many times on one page, install it once on `window` and call it by name afterwards; re-install after every navigation:
 
 ```js
-window.__siteTools = (() => { /* paste file */ ; return { cssAnnotateApply, cssAnnotateRemove }; })(); 'ok'
+window.__siteTools = (() => { /* paste file */ ; return { overflowDetector }; })(); 'ok'
 ```
 
 Return small objects. Never return `innerHTML` or a whole store.
@@ -85,7 +84,7 @@ For each page or section:
   `confirm` returning `false` means Cancel, which is also the safe answer.
 - **Screenshots:** `scale: 0.5` for looking, `zoom` for a small region. For a file on disk, pass
   `save_to_disk: true`, which returns a path; `cp` it into the output directory under the skill's
-  naming scheme. Viewport only: see site-archive for full-page capture.
+  naming scheme. It captures the visible area only, so scroll for the rest.
 
 ## Context window management
 

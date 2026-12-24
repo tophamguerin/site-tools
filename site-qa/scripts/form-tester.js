@@ -1,8 +1,8 @@
-// Form Tester — run via Chrome MCP evaluate_script
+// Form Tester: run via Claude in Chrome javascript_tool
 // Discovers all forms on the page and extracts their fields, validation attributes,
 // and submit buttons for systematic testing.
 //
-// Usage: Run the function body via evaluate_script. Returns form descriptions.
+// Usage: Run the function body via javascript_tool. Returns form descriptions.
 // The skill then tests each form's validation by attempting empty/invalid submissions.
 
 // eslint-disable-next-line no-unused-vars

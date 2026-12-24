@@ -1,8 +1,8 @@
-// Image Audit — run via Chrome MCP evaluate_script
+// Image Audit: run via Claude in Chrome javascript_tool
 // Checks all images on the page for common issues:
 // broken src, missing alt text, oversized images, lazy loading.
 //
-// Usage: Run the function body via evaluate_script. Returns image issues.
+// Usage: Run the function body via javascript_tool. Returns image issues.
 
 // eslint-disable-next-line no-unused-vars
 const imageAudit = () => {

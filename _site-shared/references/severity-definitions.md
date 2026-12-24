@@ -1,6 +1,6 @@
 # Severity Definitions
 
-Used by site-qa and site-performance for consistent issue classification.
+Used by site-qa, in both modes, for consistent issue classification.
 
 ## Levels
 

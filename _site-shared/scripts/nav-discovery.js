@@ -1,7 +1,7 @@
-// Nav Discovery Script — run via Chrome MCP evaluate_script
+// Nav Discovery Script: run via Claude in Chrome javascript_tool
 // Extracts all navigable elements from the current page to build a site map.
 //
-// Usage: Copy the function body into evaluate_script's `function` parameter.
+// Usage: wrap the file as shown in _site-shared/references/discovery-protocol.md.
 // Returns: Array of { type, text, href, section, ariaLabel } objects.
 
 // eslint-disable-next-line no-unused-vars

@@ -1,7 +1,7 @@
-// Link Check — run via Chrome MCP evaluate_script
+// Link Check: run via Claude in Chrome javascript_tool
 // Extracts all links on the current page and classifies them for validation.
 //
-// Usage: Run the function body via evaluate_script. Returns classified links.
+// Usage: Run the function body via javascript_tool. Returns classified links.
 // The skill then validates each link by navigating or checking the DOM.
 
 // eslint-disable-next-line no-unused-vars
