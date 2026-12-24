@@ -6,8 +6,7 @@ this pattern before their skill-specific pass. The browser is **Claude in Chrome
 `/review performance <url>`, not part of this suite. Tool map, safety list and auth handling:
 `chrome-mcp-patterns.md`. Frugal call patterns: `~/.claude/skills/verify/references/token-budget.md`.
 
-**All browser work stays in the main context.** Never hand it to a sub-agent: the extension holds
-one connection per session.
+**One session, one tab.** A single helper with its own tab works. Never have two helpers share one.
 
 ## Phase 1: Connect
 
@@ -19,9 +18,8 @@ one connection per session.
    option per browser from `list_connected_browsers`). Never pick one yourself.
 2. `tabs_context_mcp` (`createIfEmpty: true`), then `tabs_create_mcp` for a tab of your own.
    Never reuse tab IDs from an earlier session or hijack a tab Ben is using.
-3. `read_console_messages` with `clear: true`, `limit: 1` so console tracking is live before the
-   first load (console and network reads only cover the current domain).
-4. `navigate` to the target URL, then `computer` `screenshot` at `scale: 0.5` for a first look.
+3. `navigate` to the target URL. A blank tab refuses console reads, so this comes first.
+4. `read_console_messages` with `clear: true`, `limit: 1`, then `navigate` to it again so load errors are caught, then `computer` `screenshot` at `scale: 0.5` for a first look.
 5. **Auth wall** (CF Access page, `/login`, password field): stop and ask Ben to sign in in his
    Chrome, then continue. Never type credentials.
 
@@ -49,7 +47,8 @@ devtools-driven run.
 
 ## Phase 2: Map the site
 
-1. Run `nav-discovery.js` (wrapper above). The returned nav items are your site structure.
+1. Read `/sitemap.xml` (or the one named in robots.txt), then run `nav-discovery.js` (wrapper above).
+   Together they are your site structure. Menus alone can miss most of a site.
 2. Group into sections. Prioritise primary nav, then settings/admin (commonly missed, high
    value), footer links, and user/profile menus.
 3. **Single-page sites:** nav results may be sparse. Look for scroll sections, tabs/accordions,

@@ -10,8 +10,7 @@ Used by site-qa, in both modes, for consistent issue classification.
 Must be fixed before launch or as an emergency patch.
 
 Examples:
-- Page returns 404/500 error
-- Navigation link goes to wrong page or dead end
+- A main page returns a 404 or 500 error
 - Form submission completely fails (JS error, no feedback)
 - Page is blank or unreadable on mobile
 - Console shows unhandled exceptions on page load
@@ -24,7 +23,7 @@ Examples:
 Should be fixed in the current sprint.
 
 Examples:
-- Broken link on a primary navigation path
+- Broken internal link
 - Image fails to load (broken src)
 - Form validation missing -- user can submit invalid data with no feedback
 - Content overflows its container on tablet/mobile
@@ -42,7 +41,7 @@ Should be tracked and fixed when convenient.
 
 Examples:
 - Inconsistent capitalisation in headings
-- Missing alt text on decorative images
+- Missing alt text on a meaningful image
 - Slight misalignment or spacing inconsistency
 - Link opens in same tab when it should open in new tab (or vice versa)
 - Console warnings (not errors)

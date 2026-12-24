@@ -2,7 +2,7 @@
 // Scans visible text on the page for common QA issues:
 // placeholder text, encoding problems, empty elements, inconsistencies.
 //
-// Usage: Run the function body via javascript_tool. Returns issues found.
+// Usage: Send this file with the wrapper in _site-shared/references/discovery-protocol.md. Returns issues found.
 
 // eslint-disable-next-line no-unused-vars
 const textScan = () => {

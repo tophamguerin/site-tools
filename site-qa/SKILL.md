@@ -55,12 +55,13 @@ Follow Phase 1 of `~/.claude/skills/_site-shared/references/discovery-protocol.m
 tools in one ToolSearch call (add `form_input`), open your own tab, start console tracking, load the URL.
 If the extension is missing, show `~/.claude/skills/_site-shared/references/setup-guide.md` and stop.
 
-All browser work stays in the main session. Never hand it to a sub-agent.
+Keep the browser work in one session with its own tab. One helper with its own tab is fine; two sharing a tab are not.
 
 ### 2. Map the site
 
 Follow Phase 2 of the same protocol. Tell Ben how many pages you found. For more than 15, ask whether he wants
-all of them or the priority pages.
+all of them or the priority pages. If nobody is there to answer, test one page of each type in full and sweep the rest
+with the scripts.
 
 **With `--chaos`, switch to `references/chaos-mode.md` now.** Otherwise carry on.
 
@@ -88,14 +89,15 @@ await Promise.all(urls.map(u => fetch(u, {method: 'HEAD'}).then(r => [u, r.statu
 ```
 
 Some servers reject `HEAD`, so open a link before reporting it broken. Single-page apps answer 200 for every
-route: open those and look for a not-found state. List external links without opening them.
+route: open those and look for a not-found state. Check external links with a signed-out `curl`
+outside the browser. Report 404 and 410 as broken; list refusals (401, 403, 429) as unknown.
 
 **Clicks.** `find` the control, click its `ref`, then read the new state. A `ref` click can report success and do
 nothing, so retry by coordinate before you call a control dead.
 
 **Forms.** On a real form, test without submitting: read the required and format rules from `form-tester.js`,
-type an invalid value, press Tab, and see whether an error shows. `form.checkValidity()` reports the browser's
-own rules without sending anything. Then clear the field. An empty or invalid submit is allowed only on
+type an invalid value, press Tab, and see whether an error shows. `field.validity.valid` reports the browser's
+own rules without sending anything or showing an error (`checkValidity()` can trigger the site's own error). Then clear the field. An empty or invalid submit is allowed only on
 localhost, or on a staging form that can't reach anyone, or with Ben's yes. Say in the report which forms were
 not submitted.
 
@@ -119,7 +121,8 @@ For evidence, take the screenshot with `save_to_disk: true` and `cp` the returne
 
 1. **Clear the logs before loading a page,** or load errors blur into the errors your clicks caused.
 2. **`resize_window` changes the window, not the device.** There is no touch input or phone user agent. Read
-   `innerWidth` after resizing: if Chrome refused to go that narrow, say so and don't claim a mobile test.
+   `innerWidth` after resizing: if it did not change, open the page in a same-site `<iframe>` of that width and test
+   there. If the page refuses to be framed, fetch its HTML into `srcdoc`. Say which you used.
 3. **Single-page apps may not change the URL.** Track pages by what is on screen.
 4. **Live data changes between runs.** Don't report a changed number as a fault.
 5. **Rate honestly.** Most findings are Minor. Critical means people can't use the site.

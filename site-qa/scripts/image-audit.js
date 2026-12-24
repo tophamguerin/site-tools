@@ -2,7 +2,7 @@
 // Checks all images on the page for common issues:
 // broken src, missing alt text, oversized images, lazy loading.
 //
-// Usage: Run the function body via javascript_tool. Returns image issues.
+// Usage: Send this file with the wrapper in _site-shared/references/discovery-protocol.md. Returns image issues.
 
 // eslint-disable-next-line no-unused-vars
 const imageAudit = () => {
@@ -13,7 +13,8 @@ const imageAudit = () => {
     const isVisible = img.offsetParent !== null || img.offsetWidth > 0 || img.offsetHeight > 0;
     if (!isVisible) return;
 
-    const src = img.src || img.getAttribute('data-src') || '';
+    // Cut at the query string: the extension blanks out any value that has one.
+    const src = (img.currentSrc || img.src || img.getAttribute('data-src') || '').split('?')[0];
     const alt = img.getAttribute('alt');
     const isDecorative = alt === '';
     const isBroken = img.complete && img.naturalWidth === 0 && src;
@@ -54,9 +55,17 @@ const imageAudit = () => {
       });
     }
 
-    // Check for oversized images (natural size >> display size)
+    if (alt && /\.(png|jpe?g|gif|webp|avif|svg)$/i.test(alt.trim())) {
+      issues.push({
+        severity: 'minor',
+        issue: `Alt text is a file name: ${alt.slice(0, 60)}`,
+        src: src.slice(0, 200)
+      });
+    }
+
+    // Check for oversized images (natural size >> display size), allowing for sharp screens
     if (naturalWidth > 0 && displayWidth > 0) {
-      const ratio = (naturalWidth * naturalHeight) / (displayWidth * displayHeight);
+      const ratio = (naturalWidth * naturalHeight) / (displayWidth * displayHeight * (window.devicePixelRatio || 1) ** 2);
       if (ratio > 4) {
         issues.push({
           severity: 'minor',

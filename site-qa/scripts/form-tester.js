@@ -2,8 +2,8 @@
 // Discovers all forms on the page and extracts their fields, validation attributes,
 // and submit buttons for systematic testing.
 //
-// Usage: Run the function body via javascript_tool. Returns form descriptions.
-// The skill then tests each form's validation by attempting empty/invalid submissions.
+// Usage: Send this file with the wrapper in _site-shared/references/discovery-protocol.md. Returns form descriptions.
+// The skill then checks validation WITHOUT submitting. See "Forms" in SKILL.md.
 
 // eslint-disable-next-line no-unused-vars
 const formTester = () => {

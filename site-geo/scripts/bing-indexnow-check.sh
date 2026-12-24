@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Bing Webmaster Tools + IndexNow readiness check for site-geo.
 # Read-only: plain GETs against the site, never pings api.indexnow.org (that submits URLs).
+# Uses an ordinary browser name, so it adds no false visits to a site's crawler figures.
 # Output: one "CHECK: PASS|FAIL|UNKNOWN — detail" line per finding.
 set -uo pipefail
 
@@ -22,7 +23,7 @@ ORIGIN="$(printf '%s' "$URL" | sed -E 's#^(https?://[^/]+).*#\1#')"
 if [ -n "$REPO" ] && [ ! -d "$REPO" ]; then echo "warning: --repo $REPO is not a directory; ignoring" >&2; REPO=""; fi
 
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
-UA="Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)"
+UA="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36"
 fetch() { curl -sL -m 15 -A "$UA" -o "$TMP/$2" -w '%{http_code}' "$1" 2>/dev/null || true; }  # 000 on network failure
 KEY_RE='^[A-Za-z0-9-]{8,128}$'
 
@@ -34,14 +35,14 @@ code="$(fetch "$ORIGIN/BingSiteAuth.xml" siteauth)"
 if [ "$code" = 200 ] && grep -sqi '<user>' "$TMP/siteauth"; then
   echo "BING_SITEAUTH_XML: PASS — /BingSiteAuth.xml present"; via="file"
 else
-  echo "BING_SITEAUTH_XML: FAIL — HTTP $code or no <user> element"; via=""
+  echo "BING_SITEAUTH_XML: UNKNOWN — not public (HTTP $code or no <user> element); not a fault by itself"; via=""
 fi
 
 code="$(fetch "$URL" home)"
 if grep -sqi 'msvalidate\.01' "$TMP/home"; then
   echo "BING_META_TAG: PASS — msvalidate.01 in raw HTML"; via="${via:+$via+}meta"
 else
-  echo "BING_META_TAG: FAIL — no msvalidate.01 meta in raw HTML (HTTP $code)"
+  echo "BING_META_TAG: UNKNOWN — no msvalidate.01 meta in raw HTML (HTTP $code); not a fault by itself"
 fi
 
 if [ -n "$via" ]; then
@@ -59,13 +60,14 @@ elif [ "$code" != 200 ]; then
   echo "BINGBOT_ALLOWED: UNKNOWN — robots.txt HTTP $code"
   echo "SITEMAP_IN_ROBOTS: FAIL — robots.txt HTTP $code"
 else
-  # Use the bingbot group if one exists, else the * group; blocked if it has "Disallow: /".
+  # Use the bingbot group if one exists, else the * group; blocked if it has
+  # "Disallow: /" (or "/*") and no equally broad Allow, which wins a tie.
   verdict="$(tr -d '\r' < "$TMP/robots" | sed 's/#.*//' | awk '
     BEGIN { FS=":" }
     { k=tolower($1); gsub(/[ \t]/,"",k); v=$0; sub(/^[^:]*:[ \t]*/,"",v); sub(/[ \t]+$/,"",v) }
     k=="user-agent" { if (!inua) { bing=0; star=0 } inua=1; a=tolower(v); if (a=="bingbot") { bing=1; hasbing=1 } if (a=="*") star=1; next }
-    k=="disallow" || k=="allow" { inua=0; if (k=="disallow" && v=="/") { if (bing) bblock=1; if (star) sblock=1 } }
-    END { if (hasbing) print (bblock ? "blocked-bingbot" : "allowed-bingbot"); else print (sblock ? "blocked-star" : "allowed-star") }')"
+    k=="disallow" || k=="allow" { inua=0; if (v=="/" || v=="/*") { if (k=="disallow") { if (bing) bblock=1; if (star) sblock=1 } else { if (bing) ballow=1; if (star) sallow=1 } } }
+    END { if (hasbing) print (bblock && !ballow ? "blocked-bingbot" : "allowed-bingbot"); else print (sblock && !sallow ? "blocked-star" : "allowed-star") }')"
   case "$verdict" in
     allowed-*) echo "BINGBOT_ALLOWED: PASS — ${verdict#allowed-} group" ;;
     blocked-*) echo "BINGBOT_ALLOWED: FAIL — Disallow: / in ${verdict#blocked-} group" ;;
@@ -85,7 +87,7 @@ if [ -z "$KEY" ] && [ -n "$REPO" ]; then
     name="$(basename "$f" .txt)"
     printf '%s' "$name" | grep -Eq "$KEY_RE" || continue
     [ "$(tr -d '[:space:]' < "$f")" = "$name" ] && { KEY="$name"; key_source="${f#"$REPO"/}"; break; }
-  done < <(find "$REPO" -maxdepth 3 -type f -name '*.txt' \
+  done < <(find "$REPO" -maxdepth 6 -type f -name '*.txt' \
              -not -path '*/node_modules/*' -not -path '*/.git/*' -not -path '*/.next/*' 2>/dev/null)
 fi
 

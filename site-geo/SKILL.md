@@ -23,7 +23,7 @@ The rendered-page checks need the **Claude in Chrome** extension. See `~/.claude
 
 `$ARGUMENTS` = `<url> [output-dir]`
 - First argument: the URL to audit (required)
-- Second argument: output directory (optional, defaults to `./site-geo-reports/{domain}/`)
+- Second argument: output directory (optional, defaults to `~/Documents/site-geo-reports/{domain}/`, never inside whichever repo is open)
 
 ## Quick Start
 
@@ -77,7 +77,7 @@ Via `javascript_tool`:
 }
 ```
 
-**Score:** Each present = +1. Target: 8+ out of 12 fields.
+**Score:** Each present = +1. `robots` counts when it is absent or allows indexing; `noindex` scores 0. Target: 8+ out of 12 fields.
 
 ### 2. Structured Data: Entity Spine
 
@@ -214,12 +214,12 @@ Quick check for content patterns that AI systems prefer to cite:
 Most AI crawlers (GPTBot, ClaudeBot, PerplexityBot) fetch HTML and don't run JavaScript. What only appears after hydration is invisible to them. Per page:
 
 ```bash
-curl -sL -A "Mozilla/5.0 (compatible; GPTBot/1.0)" "$URL" -o raw.html
-grep -c '<h1' raw.html; grep -c 'application/ld+json' raw.html
+curl -sL -A "Mozilla/5.0" "$URL" -o raw.html
+grep -o '<h1' raw.html | wc -l; grep -o 'application/ld+json' raw.html | wc -l   # not grep -c, which counts lines
 grep -o '<title>[^<]*' raw.html; grep -o 'name="description" content="[^"]*' raw.html
 ```
 
-Compare with the rendered results from checks 1-3: title, meta description, h1, JSON-LD block count, and a rough word count (`sed 's/<[^>]*>//g' raw.html | wc -w`). Use `WebFetch` instead when you only need a summary, but `curl` gives the exact bytes. A bot user agent that gets a 403 or a challenge page is itself a finding.
+Compare with the rendered results from checks 1-3: title, meta description, h1, JSON-LD block count, and a rough word count (`perl -0pe 's/<(script|style)\b.*?<\/\1>//gis; s/<[^>]*>/ /g' raw.html | wc -w`). Use `WebFetch` instead when you only need a summary, but `curl` gives the exact bytes. Then fetch **one** page per site with `-A "Mozilla/5.0 (compatible; GPTBot/1.0)"`: a 403 or a challenge page is itself a finding. Only one, because sites that log crawlers count it as a real visit. Say so in the report.
 
 **Flag (no score change, report under Detailed Findings):** content, headings or JSON-LD present rendered but missing raw → **Major** (crawler-invisible). Parity on every page is a site-wide strength worth stating.
 
@@ -249,6 +249,9 @@ Use `WebFetch` on the sitemap URL from robots.txt (or `{domain}/sitemap.xml`). C
 - Does it exist?
 - Does it list all discovered pages?
 - Are lastmod dates recent?
+- Does any listed page carry `noindex`? It should not be in the sitemap.
+- Do `/page` and `/page/` both load, each naming itself as canonical? One should redirect, and the canonical, sitemap and internal links should agree.
+- If `/ai.txt` exists, does every address in it load?
 
 ### Bing Webmaster Tools + IndexNow
 Bing's index feeds ChatGPT search and Copilot, so Bing coverage is AI-search coverage.
@@ -270,6 +273,7 @@ submission code. Each line is `CHECK: PASS|FAIL|UNKNOWN — detail`:
 
 | Line | Meaning |
 |------|---------|
+| `BING_SITEAUTH_XML`, `BING_META_TAG` | The two public traces behind `BING_VERIFIED`. UNKNOWN is not a finding |
 | `BING_VERIFIED` | PASS = `BingSiteAuth.xml` or `msvalidate.01` meta found. UNKNOWN is normal: DNS CNAME and Google Search Console import leave no public trace, so **ask the user** and never report it as missing |
 | `BINGBOT_ALLOWED` | FAIL = `Disallow: /` for Bingbot (or `*` with no Bingbot group). Treat it as part of the crawler gate |
 | `SITEMAP_IN_ROBOTS` | The sitemap should also be submitted inside BWT |
@@ -296,7 +300,8 @@ Normalize to 0-100 scale: `(raw / 52) * 100`. The entity-spine `escaping`
 penalty (−1 / −3) is applied to the schema sub-score before summing (floor 0).
 
 ### Site-Wide Score
-Average of all page scores, plus these bonuses, **capped at 100**:
+Average of all page scores, plus these bonuses, **capped at 100**. Always give the page average beside the total
+("98/100, pages average 73"), because the bonuses can hide weak pages:
 - robots.txt allows AI crawlers: **+5**. **This is also a gate**: if
   robots.txt is `Disallow: /` (or blocks the major AI crawlers), all the structured
   data is *crawler-invisible*. Lead the report with this. Give the headline as

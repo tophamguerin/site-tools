@@ -26,7 +26,7 @@ Names below are Claude in Chrome. If you meet an older devtools name, translate 
 | (none) | `browser_batch`: several steps in one round trip. `gif_creator`: recorded evidence |
 
 Never trigger a native `alert`/`confirm`/`prompt` in Claude in Chrome: it blocks the extension.
-Keep all browser work in the main context, never in a sub-agent.
+Never have two helpers share one tab.
 
 ## Safety Rules
 

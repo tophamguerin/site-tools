@@ -1,7 +1,7 @@
 // Link Check: run via Claude in Chrome javascript_tool
 // Extracts all links on the current page and classifies them for validation.
 //
-// Usage: Run the function body via javascript_tool. Returns classified links.
+// Usage: Send this file with the wrapper in _site-shared/references/discovery-protocol.md. Returns classified links.
 // The skill then validates each link by navigating or checking the DOM.
 
 // eslint-disable-next-line no-unused-vars
@@ -12,6 +12,8 @@ const linkCheck = () => {
   document.querySelectorAll('a[href], area[href]').forEach(el => {
     const href = el.getAttribute('href') || '';
     const resolvedHref = el.href || ''; // browser-resolved absolute URL
+    // Output only: the extension blanks out any value that has a query string.
+    const shown = (u) => u.split('?')[0].slice(0, 500) + (u.includes('?') ? ' (has query)' : '');
     const text = el.textContent.trim().slice(0, 100) || el.getAttribute('aria-label') || '[no text]';
 
     if (seen.has(resolvedHref || href)) return;
@@ -26,14 +28,14 @@ const linkCheck = () => {
       type = 'mailto';
     } else if (href.startsWith('tel:')) {
       type = 'tel';
+    } else if (href.startsWith('/#/') || href.startsWith('#/')) {
+      type = 'hash-route'; // SPA hash routing
     } else if (href.startsWith('#') && href.length > 1) {
       type = 'anchor';
     } else if (resolvedHref && resolvedHref.startsWith(window.location.origin)) {
       type = 'internal';
     } else if (href.startsWith('/') || href.startsWith('./') || href.startsWith('../')) {
       type = 'internal';
-    } else if (href.startsWith('/#/') || href.startsWith('#/')) {
-      type = 'hash-route'; // SPA hash routing
     } else {
       type = 'external';
     }
@@ -42,12 +44,13 @@ const linkCheck = () => {
 
     links.push({
       type,
-      href: href.slice(0, 500),
-      resolvedHref: resolvedHref.slice(0, 500),
+      href: shown(href),
+      resolvedHref: shown(resolvedHref),
       text,
       isVisible,
       hasNofollow: el.getAttribute('rel')?.includes('nofollow') || false,
       opensNewTab: el.getAttribute('target') === '_blank',
+      hasNoopener: /noopener|noreferrer/.test(el.getAttribute('rel') || ''),
       ariaLabel: el.getAttribute('aria-label') || null
     });
   });

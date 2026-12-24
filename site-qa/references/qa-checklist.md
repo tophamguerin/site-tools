@@ -16,7 +16,7 @@ Extended detail for each check category. SKILL.md has the workflow; this has the
 - On long pages, is the scroll position correct? (heading not hidden behind sticky header)
 
 ### External links
-- Don't navigate (outside scope), but note if they're present
+- Check the status with a signed-out `curl`, outside the browser. A refusal (401, 403, 429) is unknown, not broken
 - Check `target="_blank"` has `rel="noopener noreferrer"` (security)
 - Flag any external links that look like they should be internal (wrong domain)
 
@@ -29,7 +29,8 @@ Extended detail for each check category. SKILL.md has the workflow; this has the
 
 The text-scan script catches placeholder patterns and encoding issues. You need to catch:
 
-- **Wrong dates or years** -- "Copyright 2024" when it's 2026
+- **Wrong dates or years** -- "Copyright 2024" when it's 2026; a weekday that doesn't match its date
+- **Claims the site contradicts** -- "no cookies" beside a YouTube or X embed
 - **Inconsistent brand names** -- "TophamGuerin" vs "Topham Guerin" vs "TG"
 - **Broken sentences** -- text cut off mid-thought, missing periods
 - **Repeated paragraphs** -- same content block appearing twice
@@ -46,7 +47,7 @@ Run form-tester.js to get the form inventory.
 1. Read the required fields and format rules from the script.
 2. Type an invalid value ("not-an-email" for email, "abc" for phone or number, "not-a-url" for a URL).
 3. Press Tab. Does an error show? Is it specific ("Enter a valid email"), not generic?
-4. Run `form.checkValidity()` with `javascript_tool`. It reports the browser's own rules and sends nothing.
+4. Read `field.validity.valid` with `javascript_tool`. It sends nothing. Avoid `checkValidity()`: it can trigger the site's own error message.
 5. Clear the field.
 
 ### Step 3: Submit empty or invalid (only where allowed)
@@ -117,7 +118,7 @@ Common breakages:
 | Console | Unhandled exception on load | Other error on load or on interaction | Warnings | |
 | Links | | Broken internal link; `href="#"` or `javascript:` on a control | Broken anchor; new-tab link without `rel="noopener"` | |
 | Copy | | Placeholder text; garbled characters; empty button, link or heading | Typos; inconsistent capitals | |
-| Images | | Broken image | No alt text on a meaningful image; file over 500KB (speed goes to `/review performance <url>`) | Decorative image without `alt=""` |
+| Images | | Broken image | No alt text, or a file name as alt text, on a meaningful image; file over 500KB (speed goes to `/review performance <url>`) | Decorative image without `alt=""` |
 | Interactive | | Control does nothing (after a coordinate click too); empty dropdown; tab doesn't switch | Jerky accordion; no hover or focus state | |
 | Forms | Submits with required fields empty | No feedback on invalid input | Vague error; odd tab order | |
 | Layouts | Unreadable at a size | Sideways scroll | Touch targets under 44px | Small spacing faults |
